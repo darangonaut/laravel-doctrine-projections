@@ -7,6 +7,7 @@ namespace Darangonaut\DoctrineProjections\Console;
 use Darangonaut\DoctrineProjections\Exceptions\MigrationExists;
 use Darangonaut\DoctrineProjections\Schema\StatementClassifier;
 use Darangonaut\DoctrineProjections\Support\Config;
+use Darangonaut\DoctrineProjections\Support\FreshMetadata;
 use Darangonaut\DoctrineProjections\Support\MappedTables;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
@@ -32,12 +33,11 @@ final class DiffCommand extends Command
 
     public function handle(EntityManagerInterface $em): int
     {
-        // Production metadata cache survives a deploy — without clearing it
-        // the diff would compare against yesterday's mapping and report
-        // that there is nothing to generate.
-        $em->getConfiguration()->getMetadataCache()?->clear();
-
-        $metadata = $em->getMetadataFactory()->getAllMetadata();
+        // A production metadata cache survives a deploy, and reading through
+        // it would diff against yesterday's mapping. Read past it rather than
+        // clear it: the cache is shared with every request in flight, and
+        // `--dry` in particular must have no side effects.
+        $metadata = FreshMetadata::of($em);
 
         if ($metadata === []) {
             $this->components->error('No entities found.');

@@ -4,6 +4,16 @@ All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **`doctrine:diff --dry` emptied the application's metadata cache.** The
+  0.8 fix for `--check` and `--dry` covered the generator and missed the
+  diff command, which still cleared the cache to read fresh mapping. It
+  now reads past the cache the same way the generator does, so neither a
+  dry run nor a real one touches it.
+
 ## [0.9.1] — 2026-07-31
 
 A fourth list of forty-five scenarios, aimed at the same Laravel side as

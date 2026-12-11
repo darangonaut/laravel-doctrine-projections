@@ -11,6 +11,7 @@ use Darangonaut\DoctrineProjections\Eloquent\ReadOnlyModel;
 use Darangonaut\DoctrineProjections\Exceptions\DuplicateProjectionName;
 use Darangonaut\DoctrineProjections\Exceptions\NamespaceCollision;
 use Darangonaut\DoctrineProjections\Exceptions\UnsupportedMapping;
+use Darangonaut\DoctrineProjections\Support\FreshMetadata;
 use Darangonaut\DoctrineProjections\Support\ProjectionNamespace;
 use Doctrine\DBAL\Exception as DbalException;
 use Doctrine\DBAL\Types\Type;
@@ -33,7 +34,6 @@ use Illuminate\Support\Str;
 use ReflectionClass;
 use ReflectionEnum;
 use ReflectionProperty;
-use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
 /**
  * Renders read-only Eloquent models from Doctrine metadata.
@@ -83,7 +83,7 @@ final class ProjectionGenerator
     public function generate(): array
     {
         $metadata = array_values(array_filter(
-            $this->freshMetadata(),
+            FreshMetadata::of($this->em),
             fn (ClassMetadata $meta): bool => ! $meta->isMappedSuperclass
                 && ! $meta->isEmbeddedClass
                 && $this->filter->accepts($meta->getName()),
@@ -118,51 +118,6 @@ final class ProjectionGenerator
         }
 
         return $rendered;
-    }
-
-    /**
-     * The mapping as it is on disk, read without touching the
-     * application's metadata cache.
-     *
-     * A production metadata cache (APCu, file) survives a deploy, so
-     * reading through it would generate models from yesterday's mapping.
-     * The obvious fix was to clear it — and that was the fix here, until
-     * it turned out `--check` and `--dry` go through this method too. A
-     * command whose whole job is to report without changing anything was
-     * emptying a cache shared with every request in flight, on a live
-     * server, every time CI ran it.
-     *
-     * Reading through a cache of our own gets the same fresh metadata
-     * without that: the factory finds nothing in it and rebuilds from the
-     * mapping files, exactly as it would after a clear.
-     *
-     * @return list<ClassMetadata<object>>
-     */
-    private function freshMetadata(): array
-    {
-        $configuration = $this->em->getConfiguration();
-        $applicationCache = $configuration->getMetadataCache();
-
-        $factory = $this->em->getMetadataFactory();
-
-        if ($applicationCache === null) {
-            return $factory->getAllMetadata();
-        }
-
-        $ours = new ArrayAdapter;
-
-        // Both, because the factory copies the pool the first time it
-        // initialises: setting it on the Configuration alone would reach
-        // only a factory that has not been used yet.
-        $configuration->setMetadataCache($ours);
-        $factory->setCache($ours);
-
-        try {
-            return $factory->getAllMetadata();
-        } finally {
-            $configuration->setMetadataCache($applicationCache);
-            $factory->setCache($applicationCache);
-        }
     }
 
     /**
