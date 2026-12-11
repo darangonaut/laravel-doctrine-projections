@@ -8,6 +8,9 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Ordered relations crashed on Doctrine ORM 3.8.** The ORM now hands
+  `orderBy` directions over as PHP's `SortDirection` enum instead of a
+  string; the generator reads both.
 - **`doctrine:diff --dry` emptied the application's metadata cache.** The
   0.8 fix for `--check` and `--dry` covered the generator and missed the
   diff command, which still cleared the cache to read fresh mapping. It

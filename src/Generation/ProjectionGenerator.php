@@ -778,11 +778,15 @@ final class ProjectionGenerator
             // Doctrine's interface types this as 'asc'|'desc' but stores
             // whatever the attribute said, so 'DESC' arrives here. Laravel
             // would lowercase it anyway; doing it now keeps the generated
-            // file from varying with how someone typed the mapping.
+            // file from varying with how someone typed the mapping. Newer
+            // ORM releases hand over PHP's SortDirection enum
+            // (Ascending/Descending) instead.
+            $direction = $direction instanceof \UnitEnum ? $direction->name : $direction;
+
             $chain .= sprintf(
                 "\n            ->orderBy(%s, '%s')",
                 self::literal($target->getColumnName($field)),
-                strtolower($direction) === 'desc' ? 'desc' : 'asc',
+                str_starts_with(strtolower($direction), 'desc') ? 'desc' : 'asc',
             );
         }
 
