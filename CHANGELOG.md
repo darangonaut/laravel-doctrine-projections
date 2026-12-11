@@ -6,6 +6,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.2] — 2026-12-11
+
 ### Fixed
 
 - **Ordered relations crashed on Doctrine ORM 3.8.** The ORM now hands
