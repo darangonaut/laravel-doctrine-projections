@@ -173,6 +173,42 @@ final class DiffCommand extends Command
         return $columns;
     }
 
+    /**
+     * One `DB::statement()` call, its SQL in a nowdoc so it reads as SQL.
+     *
+     * A statement is not always one line: SQLite puts a column comment
+     * inline as `--comment` followed by a newline. Only the first line used
+     * to be indented, and a nowdoc whose body sits left of its closing
+     * marker does not parse — the whole migration failed to load. Every
+     * line is indented now, which PHP strips again, so the SQL arrives as
+     * Doctrine wrote it.
+     *
+     * The marker must not appear at the start of a line of the SQL either,
+     * or the nowdoc would end there and the rest would be read as PHP. A
+     * comment can say anything, so the marker grows until it is unique; a
+     * carriage return, which PHP also reads as a line break, falls back to
+     * a plain string literal.
+     */
+    private static function statement(string $sql, string $indent): string
+    {
+        if (str_contains($sql, "\r")) {
+            return sprintf('%sDB::statement(%s);', $indent, var_export($sql, true));
+        }
+
+        $marker = 'SQL';
+
+        while (preg_match('/^[ \t]*'.$marker.'(?![A-Za-z0-9_\x80-\xff])/m', $sql) === 1) {
+            $marker .= '_';
+        }
+
+        $body = preg_replace('/^/m', $indent.'    ', $sql);
+
+        return sprintf(
+            "%sDB::statement(<<<'%s'\n%s\n%s    %s);",
+            $indent, $marker, $body, $indent, $marker,
+        );
+    }
+
     /** @param list<string> $sql */
     private function write(array $sql, bool $atomic): string
     {
@@ -190,10 +226,7 @@ final class DiffCommand extends Command
         $indent = $atomic ? '            ' : '        ';
 
         $statements = implode("\n", array_map(
-            static fn (string $s): string => sprintf(
-                "%sDB::statement(<<<'SQL'\n%s    %s\n%s    SQL);",
-                $indent, $indent, $s, $indent,
-            ),
+            static fn (string $s): string => self::statement($s, $indent),
             $sql,
         ));
 

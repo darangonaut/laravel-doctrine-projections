@@ -22,6 +22,12 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   whose name would close the docblock is left out of the `@property`
   lines.
 
+- **A column comment on SQLite made `doctrine:diff` write a migration that
+  did not parse.** SQLite puts the comment inline, so the statement spans
+  several lines, and only the first was indented inside the nowdoc. Every
+  line is indented now, and a SQL line that starts with the nowdoc marker
+  no longer ends it early — the marker grows until it is unique.
+
 ## [0.9.1] — 2026-07-31
 
 A fourth list of forty-five scenarios, aimed at the same Laravel side as
