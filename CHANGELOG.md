@@ -14,6 +14,14 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   now reads past the cache the same way the generator does, so neither a
   dry run nor a real one touches it.
 
+- **A quote or backslash in a mapped name broke the generated model.**
+  Table, column, join table, discriminator and connection names were
+  pasted between single quotes as they were, so `it's` produced a file
+  that did not parse and a crafted name could end the string and continue
+  as code. Every name is now written with `var_export()`, and a column
+  whose name would close the docblock is left out of the `@property`
+  lines.
+
 ## [0.9.1] — 2026-07-31
 
 A fourth list of forty-five scenarios, aimed at the same Laravel side as

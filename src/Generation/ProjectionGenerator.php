@@ -331,6 +331,10 @@ final class ProjectionGenerator
                 continue;
             }
 
+            if (! self::documentable($column)) {
+                continue;
+            }
+
             $lines[] = sprintf(
                 ' * @property %s $%s',
                 $this->phpType($meta, $field),
@@ -382,6 +386,10 @@ final class ProjectionGenerator
             // at — it was hardcoded to `int`, which is wrong the moment a
             // key is a UUID.
             foreach ($joinColumns as $joinColumn) {
+                if (! self::documentable($joinColumn->name)) {
+                    continue;
+                }
+
                 $lines[] = sprintf(
                     ' * @property %s%s $%s',
                     $this->referencedType($assoc, $joinColumn->referencedColumnName),
@@ -416,10 +424,10 @@ final class ProjectionGenerator
         // database — measured: it returned a row belonging to another
         // schema entirely, and nothing said so.
         if ($this->connection !== null) {
-            $out .= sprintf("    protected \$connection = '%s';\n\n", $this->connection);
+            $out .= sprintf("    protected \$connection = %s;\n\n", self::literal($this->connection));
         }
 
-        $out .= sprintf("    protected \$table = '%s';\n", $this->qualifiedTableName($meta));
+        $out .= sprintf("    protected \$table = %s;\n", self::literal($this->qualifiedTableName($meta)));
         $out .= $this->keyMembers($meta, $warnings);
 
         // Doctrine manages timestamps itself.
@@ -446,7 +454,7 @@ final class ProjectionGenerator
             $out .= "\n    /** @return array<string, string> */\n";
             $out .= "    protected function casts(): array\n    {\n        return [\n";
             foreach ($casts as $column => $cast) {
-                $out .= sprintf("            '%s' => %s,\n", $column, $cast);
+                $out .= sprintf("            %s => %s,\n", self::literal((string) $column), $cast);
             }
             $out .= "        ];\n    }\n";
         }
@@ -558,8 +566,12 @@ final class ProjectionGenerator
         // it emits `WHERE 1=0` for exactly this case.
         $condition = match (count($values)) {
             0 => "\$query->whereRaw('1 = 0');",
-            1 => sprintf("\$query->where('%s', '%s');", $column, $values[0]),
-            default => sprintf("\$query->whereIn('%s', ['%s']);", $column, implode("', '", $values)),
+            1 => sprintf('$query->where(%s, %s);', self::literal($column), self::literal($values[0])),
+            default => sprintf(
+                '$query->whereIn(%s, [%s]);',
+                self::literal($column),
+                implode(', ', array_map(self::literal(...), $values)),
+            ),
         };
 
         $title = match (count($values)) {
@@ -657,7 +669,7 @@ final class ProjectionGenerator
         $keyColumn = $meta->getColumnName($identifier);
 
         if ($keyColumn !== 'id') {
-            $out .= sprintf("\n    protected \$primaryKey = '%s';\n", $keyColumn);
+            $out .= sprintf("\n    protected \$primaryKey = %s;\n", self::literal($keyColumn));
         }
 
         $keyDoctrineType = $meta->getTypeOfField($identifier);
@@ -768,8 +780,8 @@ final class ProjectionGenerator
             // would lowercase it anyway; doing it now keeps the generated
             // file from varying with how someone typed the mapping.
             $chain .= sprintf(
-                "\n            ->orderBy('%s', '%s')",
-                $target->getColumnName($field),
+                "\n            ->orderBy(%s, '%s')",
+                self::literal($target->getColumnName($field)),
                 strtolower($direction) === 'desc' ? 'desc' : 'asc',
             );
         }
@@ -790,10 +802,10 @@ final class ProjectionGenerator
         if ($type === 'BelongsToMany') {
             [$table, $foreign, $related] = $this->joinTableColumns($assoc);
 
-            return sprintf("'%s', '%s', '%s'", $table, $foreign, $related);
+            return implode(', ', array_map(self::literal(...), [$table, $foreign, $related]));
         }
 
-        return sprintf("'%s'", $this->foreignKeyFor($assoc));
+        return self::literal($this->foreignKeyFor($assoc));
     }
 
     /**
@@ -1072,6 +1084,28 @@ final class ProjectionGenerator
         $target = $assoc->targetEntity;
 
         return $this->em->getClassMetadata($target)->getAssociationMapping($assoc->mappedBy);
+    }
+
+    /**
+     * A string as a PHP literal for the generated source.
+     *
+     * Table, column and discriminator names come from the mapping, and the
+     * mapping can quote anything: a `'` or `\` in one used to be pasted
+     * between single quotes as-is, which broke the generated file or —
+     * worse — let the name end the string and continue as code.
+     */
+    private static function literal(string $value): string
+    {
+        return var_export($value, true);
+    }
+
+    /**
+     * Whether a name can stand in a `@property` line. A newline or `*\/`
+     * in it would end the docblock early and turn the rest into code.
+     */
+    private static function documentable(string $name): bool
+    {
+        return ! str_contains($name, '*/') && strpbrk($name, "\r\n") === false;
     }
 
     /** @param ClassMetadata<object> $meta */
