@@ -14,6 +14,7 @@ use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -215,7 +216,7 @@ final class DiffCommand extends Command
         $option = $this->option('name');
         $name = preg_replace('/[^a-z0-9_]/', '_', strtolower(is_string($option) ? $option : '')) ?: 'doctrine_diff';
         $dir = Config::string('doctrine-projections.diff.path');
-        $path = sprintf('%s/%s_%s.php', rtrim($dir, '/'), date('Y_m_d_His'), $name);
+        $path = sprintf('%s/%s_%s.php', rtrim($dir, '/'), Date::now()->format('Y_m_d_His'), $name);
 
         // Overwriting would throw away a migration that was already
         // generated and possibly already edited.

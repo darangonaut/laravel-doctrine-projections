@@ -66,6 +66,10 @@ final class DiffFileSafetyTest extends TestCase
     #[Test]
     public function a_second_run_in_the_same_second_is_refused_rather_than_overwriting(): void
     {
+        // without a frozen clock the two runs can straddle a second
+        // boundary, get different file names and make the test flaky
+        $this->freezeSecond();
+
         $this->command('doctrine:diff --name=first')->assertSuccessful();
 
         $written = $this->migrationFiles();
@@ -86,6 +90,8 @@ final class DiffFileSafetyTest extends TestCase
     #[Test]
     public function a_different_name_in_the_same_second_is_fine(): void
     {
+        $this->freezeSecond();
+
         $this->command('doctrine:diff --name=first')->assertSuccessful();
         $this->command('doctrine:diff --name=second')->assertSuccessful();
 

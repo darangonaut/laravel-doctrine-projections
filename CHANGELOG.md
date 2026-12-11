@@ -6,6 +6,15 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A test that ran `doctrine:diff` twice "in the same second" failed when
+  the two runs straddled a second boundary. The migration timestamp now
+  comes from Laravel's `Date` facade, so the test freezes the clock.
+  `doctrine:diff` itself behaves as before.
+
+- The changelog's version headings from 0.8.0 on were not links.
+
 ## [0.9.2] — 2026-12-11
 
 ### Fixed
@@ -713,6 +722,12 @@ First release.
 - Two entities sharing a short name — their projections would overwrite each
   other's file.
 
+[Unreleased]: https://github.com/darangonaut/laravel-doctrine-projections/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/darangonaut/laravel-doctrine-projections/releases/tag/v0.9.2
+[0.9.1]: https://github.com/darangonaut/laravel-doctrine-projections/releases/tag/v0.9.1
+[0.9.0]: https://github.com/darangonaut/laravel-doctrine-projections/releases/tag/v0.9.0
+[0.8.1]: https://github.com/darangonaut/laravel-doctrine-projections/releases/tag/v0.8.1
+[0.8.0]: https://github.com/darangonaut/laravel-doctrine-projections/releases/tag/v0.8.0
 [0.7.0]: https://github.com/darangonaut/laravel-doctrine-projections/releases/tag/v0.7.0
 [0.6.0]: https://github.com/darangonaut/laravel-doctrine-projections/releases/tag/v0.6.0
 [0.5.1]: https://github.com/darangonaut/laravel-doctrine-projections/releases/tag/v0.5.1
