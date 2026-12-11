@@ -28,6 +28,12 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   line is indented now, and a SQL line that starts with the nowdoc marker
   no longer ends it early — the marker grows until it is unique.
 
+- **`symfony/cache` was a dev dependency the package needs at runtime.**
+  Reading fresh metadata goes through Symfony's `ArrayAdapter` whenever
+  the application has a metadata cache, so an application that configured
+  one from another PSR-6 library got "class not found" from
+  `doctrine:projections`. It is now in `require`.
+
 ## [0.9.1] — 2026-07-31
 
 A fourth list of forty-five scenarios, aimed at the same Laravel side as
